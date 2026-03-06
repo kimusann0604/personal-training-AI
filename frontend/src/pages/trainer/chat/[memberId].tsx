@@ -24,14 +24,44 @@ export default function ChatDetail() {
   const [aiMode, setAiMode] = useState<string>("semi_auto");
 
   const memberList = members[lang] || members.ja;
-  const member = memberList.find((m) => m.id === memberId);
+  const isMockMember = typeof memberId === "string" && memberId.startsWith("m");
+  const [apiMember, setApiMember] = useState<{ name: string; avatar: string; goal: string } | null>(null);
+  const member = isMockMember
+    ? memberList.find((m) => m.id === memberId)
+    : apiMember
+      ? { id: memberId as string, name: apiMember.name, avatar: apiMember.avatar, goal: apiMember.goal, age: 0, targetCalories: 0, targetP: 0, targetF: 0, targetC: 0, startDate: "", currentWeight: 0, targetWeight: 0, churnRisk: 0, lastActive: "", unread: 0 }
+      : null;
 
   useEffect(() => {
     if (!memberId) return;
-    const convs = (conversations[lang] || conversations.ja)[memberId as string] || [];
-    setMsgs([...convs]);
-    const d = (pendingDrafts[lang] || pendingDrafts.ja)[memberId as string];
-    setDraft(d?.text || null);
+
+    if (isMockMember) {
+      const convs = (conversations[lang] || conversations.ja)[memberId as string] || [];
+      setMsgs([...convs]);
+      const d = (pendingDrafts[lang] || pendingDrafts.ja)[memberId as string];
+      setDraft(d?.text || null);
+    } else {
+      fetch(`${API}/api/chats/${memberId}`)
+        .then((r) => r.json())
+        .then((data) => {
+          setApiMember({
+            name: data.member.name,
+            avatar: data.member.avatar_url || "",
+            goal: data.member.goal_type || "",
+          });
+          const mapped: Message[] = data.messages.map((m: any) => ({
+            id: m.id,
+            sender: m.sender,
+            type: m.message_type,
+            text: m.content,
+            time: new Date(m.timestamp).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
+            aiGenerated: false,
+          }));
+          setMsgs(mapped);
+          setDraft(null);
+        })
+        .catch(() => {});
+    }
   }, [memberId, lang]);
 
   useEffect(() => {
@@ -56,6 +86,14 @@ export default function ChatDetail() {
     };
     setMsgs((prev) => [...prev, newMsg]);
     setDraft(null);
+
+    if (!isMockMember && memberId) {
+      fetch(`${API}/api/chats/${memberId}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: text, message_type: "text" }),
+      }).catch(() => {});
+    }
   };
 
   const handleDiscard = () => setDraft(null);

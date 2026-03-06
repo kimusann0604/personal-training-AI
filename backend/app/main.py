@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base, SessionLocal
-from .models import TrainerSettings, GymSettings
-from .routers import trainer, owner
+from .models import TrainerSettings, GymSettings, Member, ChatMessage, TrainerSchedule
+from .routers import trainer, owner, line_webhook, chat, reservation
 
 app = FastAPI(title="GymAI Backend")
 
@@ -16,6 +16,9 @@ app.add_middleware(
 
 app.include_router(trainer.router)
 app.include_router(owner.router)
+app.include_router(line_webhook.router)
+app.include_router(chat.router)
+app.include_router(reservation.router)
 
 
 @app.on_event("startup")
@@ -49,6 +52,20 @@ def startup():
                     plan_type="pro",
                 )
             )
+            db.commit()
+        # Seed default trainer schedule (Mon-Fri 10:00-20:00)
+        trainer = db.query(TrainerSettings).first()
+        if trainer and not db.query(TrainerSchedule).filter(TrainerSchedule.trainer_id == trainer.id).first():
+            for dow in range(7):
+                db.add(
+                    TrainerSchedule(
+                        trainer_id=trainer.id,
+                        day_of_week=dow,
+                        start_hour=10,
+                        end_hour=20,
+                        is_active=1 if dow < 5 else 0,  # Mon-Fri active
+                    )
+                )
             db.commit()
     finally:
         db.close()

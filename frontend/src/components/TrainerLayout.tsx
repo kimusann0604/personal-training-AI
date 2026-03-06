@@ -6,6 +6,7 @@ import {
 } from "@mui/material";
 import {
   ChatBubbleOutline, Restaurant, Warning, Settings, ArrowBack,
+  CalendarMonth, AccessTime,
 } from "@mui/icons-material";
 import LanguageToggle from "./LanguageToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -42,8 +43,10 @@ export default function TrainerLayout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { label: t("chatList"), icon: <ChatBubbleOutline />, path: "/trainer" },
+    { label: t("reservationManagement"), icon: <CalendarMonth />, path: "/trainer/reservations" },
     { label: t("mealAnalysis"), icon: <Restaurant />, path: "/trainer/meal-analysis" },
     { label: t("churnAlerts"), icon: <Warning />, path: "/trainer/alerts" },
+    { label: t("scheduleSettings"), icon: <AccessTime />, path: "/trainer/schedule" },
     { label: t("aiSettings"), icon: <Settings />, path: "/trainer/settings" },
   ];
 
